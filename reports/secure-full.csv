@@ -1,0 +1,9 @@
+check_id,title,resource,auth_context,status,evidence,explanation,remediation,severity,rationale
+WEB-001,Framing protection,/catalog,public,pass,Content-Security-Policy: frame-ancestors 'none'; X-Frame-Options: absent,"An enforced Content-Security-Policy frame-ancestors directive restricts framing. Limit: this header-only check does not execute a browser, cover other pages, or evaluate policies delivered in a meta tag.",,,
+WEB-002,MIME sniffing protection,/catalog,public,pass,nosniff,Required header present.,,,
+WEB-003,Session cookie HttpOnly,/login,analyst,pass,lab_session; Path=/; SameSite=Lax; HttpOnly present; Secure absent,The configured session cookie declares HttpOnly.,,,
+WEB-004,Session cookie SameSite,/login,analyst,pass,lab_session; Path=/; SameSite=Lax; HttpOnly present; Secure absent,"SameSite=Lax is declared. Limit: SameSite is a browser-side control and does not replace CSRF tokens; it does not stop same-site attacks, and older clients may ignore it.",,,
+WEB-005,Authentication enforcement,/private/profile,public,pass,HTTP 401,The unauthenticated request was denied.,,,
+WEB-006,Role enforcement,/admin,admin,pass,"Admin session: HTTP 200 with admin record; analyst session: HTTP 403, record not returned","Administrator access was verified, and the analyst session did not receive the admin record.",,,
+WEB-007,Sensitive response caching,/private/profile,analyst,pass,Cache-Control: no-store,The authenticated private profile response declares Cache-Control: no-store.,,,
+WEB-008,Diagnostic disclosure,/diagnostics,public,pass,HTTP 500; debug_trace field absent,"The response is a server error without the debug_trace field, which matches a generic error.",,,

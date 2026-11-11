@@ -1,0 +1,23 @@
+{
+  "target_origin": "http://127.0.0.1:8081",
+  "mode": "full",
+  "catalog_path": "/catalog",
+  "private_profile_path": "/private/profile",
+  "admin_path": "/admin",
+  "diagnostics_path": "/diagnostics",
+  "login_path": "/login",
+  "whoami_path": "/whoami",
+  "session_cookie": "lab_session",
+  "username_field": "username",
+  "password_field": "password",
+  "role_field": "role",
+  "analyst_username": "analyst",
+  "analyst_password": "analyst-lab",
+  "analyst_role": "analyst",
+  "admin_username": "admin",
+  "admin_password": "admin-lab",
+  "admin_role": "admin",
+  "profile_marker": "Synthetic profile",
+  "admin_marker": "Synthetic restricted record",
+  "timeout_seconds": "5"
+}

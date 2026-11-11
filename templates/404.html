@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found · WebGuard-Web Application Security Automation Framework{% endblock %}
+{% block content %}
+<div class="card empty-state error-page">
+  <p class="eyebrow">404</p>
+  <h1>Page not found</h1>
+  <p>The scan or page does not exist in this app process. Scans are kept in memory and are lost when the app restarts.</p>
+  <p><a class="button button-primary" href="{{ url_for('index') }}">Start a new scan</a></p>
+</div>
+{% endblock %}

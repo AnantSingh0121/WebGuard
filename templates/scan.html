@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Scan {{ scan.scan_id }} · WebGuard-Web Application Security Automation Framework{% endblock %}
+{% block head %}{% if not final %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block content %}
+{% set status_labels = {'queued': 'Queued', 'running': 'Running', 'completed': 'Completed', 'partial': 'Partially completed', 'failed': 'Failed'} %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('index') }}">Scans</a> / Result</p>
+    <h1>Scan result</h1>
+    <p class="lede"><code>{{ scan.scan_id }}</code></p>
+  </div>
+  <span class="badge badge-large status-{{ scan.status }}">{{ status_labels.get(scan.status, scan.status) }}</span>
+</div>
+
+{% if not final %}
+<div class="alert alert-info" role="status">
+  <strong>Scan in progress.</strong>
+  <span>This page refreshes every 2 seconds. Reports become available when the scan finishes.</span>
+</div>
+{% elif scan.status == 'partial' %}
+<div class="alert alert-warning" role="status">
+  <strong>Scan partially completed.</strong>
+  <span>At least one check has a coverage gap: an inconclusive or error result. Completed findings are still shown.</span>
+</div>
+{% elif scan.status == 'failed' %}
+<div class="alert alert-error" role="status">
+  <strong>Scan failed.</strong>
+  <span>Every requested check ended in a technical error. Review the error explanations and rerun when the target is available.</span>
+{% else %}
+<div class="alert alert-success" role="status">
+  <strong>Scan completed.</strong>
+  <span>All requested checks produced a security conclusion. A completed scan can still contain failed checks.</span>
+</div>
+{% endif %}
+
+<section class="card detail-card" aria-label="Scan details">
+  <dl class="meta-grid">
+    <div><dt>Target origin</dt><dd><code>{{ scan.target_origin }}</code></dd></div>
+    <div><dt>Mode</dt><dd>{{ scan.mode }}</dd></div>
+    <div><dt>Requested checks</dt><dd>{{ scan.requested_checks|join(', ') }}</dd></div>
+    <div><dt>Created (UTC)</dt><dd>{{ scan.created_at }}</dd></div>
+    <div><dt>Started (UTC)</dt><dd>{{ scan.started_at or '—' }}</dd></div>
+    <div><dt>Finished (UTC)</dt><dd>{{ scan.finished_at or '—' }}</dd></div>
+  </dl>
+  {% if final %}
+  <div class="report-actions">
+    <a class="button button-primary" href="{{ url_for('scan_report_html', scan_id=scan.scan_id) }}">Download HTML report</a>
+    <a class="button button-secondary" href="{{ url_for('scan_report_csv', scan_id=scan.scan_id) }}">Download CSV report</a>
+    <a class="button button-quiet" href="{{ url_for('api_scan', scan_id=scan.scan_id) }}">View JSON</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Summary</h2>
+    {% if not final and pending %}
+    <span class="muted">Pending: {{ pending|join(', ') }}</span>
+    {% endif %}
+  </div>
+  <div class="summary-grid" aria-label="Result counts">
+    <div class="summary-item summary-pass"><strong>{{ summary.pass }}</strong><span>pass</span></div>
+    <div class="summary-item summary-fail"><strong>{{ summary.fail }}</strong><span>fail</span></div>
+    <div class="summary-item summary-inconclusive"><strong>{{ summary.inconclusive }}</strong><span>inconclusive</span></div>
+    <div class="summary-item summary-error"><strong>{{ summary.error }}</strong><span>error</span></div>
+    <div class="summary-item summary-not_applicable"><strong>{{ summary.not_applicable }}</strong><span>not applicable</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Findings</h2>
+    <span class="muted">One result per requested check.</span>
+  </div>
+  {% if scan.results %}
+  <div class="finding-list">
+    {% for result in scan.results %}
+    <article class="card finding finding-{{ result.status }}">
+      <header class="finding-head">
+        <div>
+          <p class="check-id">{{ result.check_id }}</p>
+          <h3>{{ result.title }}</h3>
+        </div>
+        <span class="badge status-{{ result.status }}">{{ result.status }}</span>
+      </header>
+      <dl class="finding-meta">
+        <div><dt>Resource</dt><dd><code>{{ result.resource }}</code></dd></div>
+        <div><dt>Auth context</dt><dd><code>{{ result.auth_context }}</code></dd></div>
+        {% if result.status == 'fail' %}
+        <div><dt>Severity</dt><dd><span class="severity severity-{{ result.severity }}">{{ result.severity }}</span></dd></div>
+        {% endif %}
+      </dl>
+      <div class="finding-body">
+        {% if result.status == 'fail' %}
+        <div>
+          <h4>Rationale</h4>
+          <p>{{ result.rationale }}</p>
+        </div>
+        {% endif %}
+        <div>
+          <h4>Evidence</h4>
+          {% if result.evidence %}
+          <p class="evidence">{{ result.evidence }}</p>
+          {% else %}
+          <p class="muted">No evidence is available for this result.</p>
+          {% endif %}
+        </div>
+        <div>
+          <h4>Explanation</h4>
+          <p>{{ result.explanation }}</p>
+        </div>
+        {% if result.remediation %}
+        <div>
+          <h4>Remediation</h4>
+          <p>{{ result.remediation }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif final %}
+  <div class="card empty-state">
+    <p>No results are available for this scan.</p>
+  </div>
+  {% else %}
+  <div class="card empty-state">
+    <p>No checks have completed yet. The page will refresh automatically.</p>
+  </div>
+  {% endif %}
+</section>
+
+<p><a href="{{ url_for('index') }}">Start another scan</a></p>
+{% endblock %}

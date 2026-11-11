@@ -1,0 +1,5 @@
+check_id,title,resource,auth_context,status,evidence,explanation,remediation,severity,rationale
+WEB-001,Framing protection,/catalog,public,pass,Content-Security-Policy: frame-ancestors 'none'; X-Frame-Options: absent,"An enforced Content-Security-Policy frame-ancestors directive restricts framing. Limit: this header-only check does not execute a browser, cover other pages, or evaluate policies delivered in a meta tag.",,,
+WEB-002,MIME sniffing protection,/catalog,public,pass,nosniff,Required header present.,,,
+WEB-005,Authentication enforcement,/private/profile,public,pass,HTTP 401,The unauthenticated request was denied.,,,
+WEB-008,Diagnostic disclosure,/diagnostics,public,fail,HTTP 500; debug_trace field present,The diagnostics response contains the debug_trace field.,Remove debug_trace from error responses and return a generic error body.,high,"Diagnostic details can help an attacker map internals, and HTTP 500 alone does not show disclosure."

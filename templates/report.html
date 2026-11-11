@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security assessment report · {{ scan.scan_id }}</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px 48px; background: #f4f7fb; color: #172033; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; }
+    .report { max-width: 1180px; margin: 0 auto; }
+    header, section { background: #ffffff; border: 1px solid #d9e2ee; border-radius: 10px; padding: 24px; margin-bottom: 18px; }
+    .eyebrow { margin: 0 0 4px; color: #1d5fa8; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    h1 { margin: 0 0 16px; font-size: 1.75rem; line-height: 1.2; }
+    h2 { margin: 0 0 14px; font-size: 1.15rem; }
+    dl.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 20px; margin: 0; }
+    dl.meta div { min-width: 0; }
+    dt { color: #52627a; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+    .counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .counts li { padding: 6px 12px; border: 1px solid #d9e2ee; border-radius: 999px; background: #f8fafd; font-size: 0.9rem; }
+    .status { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .status-pass { background: #e5f6ec; color: #146a3a; }
+    .status-fail { background: #fde8e8; color: #a81d1d; }
+    .status-inconclusive { background: #fff4d6; color: #7c5200; }
+    .status-error { background: #f3e5f7; color: #76228f; }
+    .status-not_applicable { background: #e9edf3; color: #4a586c; }
+    .status-partial { background: #fff4d6; color: #7c5200; }
+    .status-completed { background: #e5f6ec; color: #146a3a; }
+    .status-failed { background: #fde8e8; color: #a81d1d; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 9px; border-bottom: 1px solid #e4eaf2; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f1f5fa; color: #33435a; font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .empty { color: #74839a; }
+    .status-note { color: #52627a; font-size: 0.88rem; }
+    .severity { font-weight: 700; text-transform: uppercase; font-size: 0.78em; }
+    footer { color: #52627a; font-size: 0.8rem; text-align: center; padding-top: 4px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, section { border: 1px solid #bbb; break-inside: avoid; }
+      .table-wrap { overflow: visible; }
+      table { font-size: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="report">
+    <header>
+      <p class="eyebrow">Confidential security assessment</p>
+      <h1>Web application security report</h1>
+      <dl class="meta">
+        <div><dt>Scan ID</dt><dd><code>{{ scan.scan_id }}</code></dd></div>
+        {% set status_labels = {'queued': 'Queued', 'running': 'Running', 'completed': 'Completed', 'partial': 'Partially completed', 'failed': 'Failed'} %}
+        <div><dt>Scan status</dt><dd><span class="status status-{{ scan.status }}">{{ scan.status }}</span> <span class="status-note">{{ status_labels.get(scan.status, scan.status) }}</span></dd></div>
+        <div><dt>Target origin</dt><dd><code>{{ scan.target_origin }}</code></dd></div>
+        <div><dt>Mode</dt><dd>{{ scan.mode }}</dd></div>
+        <div><dt>Requested checks</dt><dd>{{ scan.requested_checks|join(', ') }}</dd></div>
+        <div><dt>Created (UTC)</dt><dd>{{ scan.created_at }}</dd></div>
+        <div><dt>Started (UTC)</dt><dd>{{ scan.started_at or '—' }}</dd></div>
+        <div><dt>Finished (UTC)</dt><dd>{{ scan.finished_at or '—' }}</dd></div>
+      </dl>
+    </header>
+
+    <section aria-label="Result summary">
+      <h2>Summary</h2>
+      <ul class="counts">
+        <li><strong>{{ summary.pass }}</strong> pass</li>
+        <li><strong>{{ summary.fail }}</strong> fail</li>
+        <li><strong>{{ summary.inconclusive }}</strong> inconclusive</li>
+        <li><strong>{{ summary.error }}</strong> error</li>
+        <li><strong>{{ summary.not_applicable }}</strong> not applicable</li>
+      </ul>
+    </section>
+
+    <section aria-label="Findings">
+      <h2>Findings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Check</th>
+              <th scope="col">Title</th>
+              <th scope="col">Resource</th>
+              <th scope="col">Auth context</th>
+              <th scope="col">Status</th>
+              <th scope="col">Evidence</th>
+              <th scope="col">Explanation</th>
+              <th scope="col">Remediation</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Rationale</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for result in scan.results %}
+            <tr>
+              <td><code>{{ result.check_id }}</code></td>
+              <td>{{ result.title }}</td>
+              <td><code>{{ result.resource }}</code></td>
+              <td><code>{{ result.auth_context }}</code></td>
+              <td><span class="status status-{{ result.status }}">{{ result.status }}</span></td>
+              <td>{% if result.evidence %}{{ result.evidence }}{% else %}<span class="empty">—</span>{% endif %}</td>
+              <td>{{ result.explanation }}</td>
+              <td>{% if result.remediation %}{{ result.remediation }}{% else %}<span class="empty">—</span>{% endif %}</td>
+              <td>{% if result.status == 'fail' %}<span class="severity">{{ result.severity }}</span>{% else %}<span class="empty">—</span>{% endif %}</td>
+              <td>{% if result.status == 'fail' %}{{ result.rationale }}{% else %}<span class="empty">—</span>{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10" class="empty">No results are available for this scan.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Generated by the WebGuard-Web Application Security Automation Framework for authorized testing. Synthetic lab data only. Keep this report confidential.
+    </footer>
+  </div>
+</body>
+</html>

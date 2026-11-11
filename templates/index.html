@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}New scan · WebGuard-Web Application Security Automation Framework{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Web application security assessment</p>
+    <h1>Configure a scan</h1>
+    <p class="lede">Choose an authorized target origin, decide which checks to run, and download HTML or CSV reports when the scan finishes.</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error" role="alert">
+  <strong>The scan did not start.</strong>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('start_scan_form') }}" class="card form-card" autocomplete="off">
+  <fieldset>
+    <legend>Target and mode</legend>
+    <div class="grid grid-3">
+      <label class="field field-wide">
+        <span>Authorized target origin</span>
+        <input type="url" name="target_origin" value="{{ form.target_origin }}" placeholder="http://127.0.0.1:8081" required>
+        <small>Scheme, host and port only. Redirects must stay on this origin.</small>
+      </label>
+      <label class="field">
+        <span>Run mode</span>
+        <select name="mode">
+          <option value="full" {% if form.mode == 'full' %}selected{% endif %}>Full: WEB-001 to WEB-008</option>
+          <option value="public" {% if form.mode == 'public' %}selected{% endif %}>Public: WEB-001, 002, 005, 008</option>
+        </select>
+        <small>A full run creates separate public, analyst and admin sessions.</small>
+      </label>
+      <label class="field">
+        <span>Request timeout (seconds)</span>
+        <input type="number" name="timeout_seconds" value="{{ form.timeout_seconds }}" min="0.1" max="30" step="0.1" required>
+        <small>Applies to every request and redirect hop.</small>
+      </label>
+    </div>
+    <p class="hint">Allowed target hosts: <code>{{ allowed_hosts|join(', ') }}</code>. The default allowlist is loopback only.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Resource paths</legend>
+    <div class="grid grid-2">
+      <label class="field">
+        <span>Catalog path <em>WEB-001, WEB-002</em></span>
+        <input type="text" name="catalog_path" value="{{ form.catalog_path }}" required>
+      </label>
+      <label class="field">
+        <span>Private profile path <em>WEB-005, WEB-007</em></span>
+        <input type="text" name="private_profile_path" value="{{ form.private_profile_path }}" required>
+      </label>
+      <label class="field">
+        <span>Admin path <em>WEB-006</em></span>
+        <input type="text" name="admin_path" value="{{ form.admin_path }}" required>
+      </label>
+      <label class="field">
+        <span>Diagnostics path <em>WEB-008</em></span>
+        <input type="text" name="diagnostics_path" value="{{ form.diagnostics_path }}" required>
+      </label>
+    </div>
+  </fieldset>
+
+  <details class="panel">
+    <summary>Login and session verification</summary>
+    <div class="grid grid-3">
+      <label class="field">
+        <span>Login path</span>
+        <input type="text" name="login_path" value="{{ form.login_path }}" required>
+      </label>
+      <label class="field">
+        <span>Session verification path</span>
+        <input type="text" name="whoami_path" value="{{ form.whoami_path }}" required>
+      </label>
+      <label class="field">
+        <span>Session cookie name</span>
+        <input type="text" name="session_cookie" value="{{ form.session_cookie }}" required>
+      </label>
+      <label class="field">
+        <span>Username form field</span>
+        <input type="text" name="username_field" value="{{ form.username_field }}" required>
+      </label>
+      <label class="field">
+        <span>Password form field</span>
+        <input type="text" name="password_field" value="{{ form.password_field }}" required>
+      </label>
+      <label class="field">
+        <span>Role JSON field</span>
+        <input type="text" name="role_field" value="{{ form.role_field }}" required>
+      </label>
+    </div>
+    <div class="role-grid">
+      <div class="role-box">
+        <h3>Analyst account</h3>
+        <p class="hint">Used for WEB-003, WEB-004, WEB-006 and WEB-007.</p>
+        <div class="grid grid-3">
+          <label class="field">
+            <span>Username</span>
+            <input type="text" name="analyst_username" value="{{ form.analyst_username }}" required>
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" name="analyst_password" value="{{ form.analyst_password }}" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Expected role</span>
+            <input type="text" name="analyst_role" value="{{ form.analyst_role }}" required>
+          </label>
+        </div>
+      </div>
+      <div class="role-box">
+        <h3>Administrator account</h3>
+        <p class="hint">Used for WEB-006 as a separate session.</p>
+        <div class="grid grid-3">
+          <label class="field">
+            <span>Username</span>
+            <input type="text" name="admin_username" value="{{ form.admin_username }}" required>
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" name="admin_password" value="{{ form.admin_password }}" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Expected role</span>
+            <input type="text" name="admin_role" value="{{ form.admin_role }}" required>
+          </label>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Passwords are required for full runs. The defaults are the synthetic lab accounts. Passwords and session tokens are never written to results, reports or logs.</p>
+  </details>
+
+  <details class="panel">
+    <summary>Record markers</summary>
+    <div class="grid grid-2">
+      <label class="field">
+        <span>Private profile marker</span>
+        <input type="text" name="profile_marker" value="{{ form.profile_marker }}">
+        <small>Text, or a non-empty JSON <code>profile</code> field, that identifies the protected profile.</small>
+      </label>
+      <label class="field">
+        <span>Admin record marker</span>
+        <input type="text" name="admin_marker" value="{{ form.admin_marker }}">
+        <small>Text, or a non-empty JSON <code>admin_record</code> field, that identifies the admin record.</small>
+      </label>
+    </div>
+  </details>
+
+  <div class="form-actions">
+    <button type="submit" class="button button-primary">Start scan</button>
+    <a class="button button-quiet" href="{{ url_for('index') }}">Reset to lab defaults</a>
+  </div>
+</form>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Recent scans</h2>
+    <span class="muted">Stored in memory for this app process.</span>
+  </div>
+  {% if scans %}
+  {% set status_labels = {'queued': 'Queued', 'running': 'Running', 'completed': 'Completed', 'partial': 'Partially completed', 'failed': 'Failed'} %}
+  <div class="table-wrap card">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Scan</th>
+          <th scope="col">Status</th>
+          <th scope="col">Mode</th>
+          <th scope="col">Target origin</th>
+          <th scope="col">Created (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in scans %}
+        <tr>
+          <td><a href="{{ url_for('scan_detail', scan_id=item.scan_id) }}"><code>{{ item.scan_id }}</code></a></td>
+          <td><span class="badge status-{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span></td>
+          <td>{{ item.mode }}</td>
+          <td><code>{{ item.target_origin }}</code></td>
+          <td><time datetime="{{ item.created_at }}">{{ item.created_at }}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty-state">
+    <p>No scans yet. Start one with the form above.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
